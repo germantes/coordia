@@ -206,27 +206,53 @@ REPORTE>>>
 
 Cambios respecto al inicial: rol de operador de triaje en Málaga, objetivo acotado, lista cerrada con las definiciones de la matriz, criticidades permitidas, JSON fijo, la regla «Si dudas, unclassified.» y la regla de tratar el texto ciudadano como datos. Si la descripción contiene `<<<` o `>>>`, se sustituyen por `‹‹‹` y `›››` para que no cierren el bloque.
 
-### Comparación pendiente de una clave real
+### Comparación con una llamada real
 
-No se ha ejecutado la API con una clave real en esta entrega, así que no hay salidas del modelo que copiar. Hay que rellenar la tabla después de las dos llamadas, sin inventar filas.
+Ejecución del 9 de diciembre de 2026 sobre `main` en el commit `5f5acb7`. La petición usó el modelo `deepseek-chat`. La API respondió HTTP 200 y el campo `model` de la respuesta fue `deepseek-flash`.
 
-Entradas que hay que probar, las mismas en las que las reglas se equivocan:
+Entradas, las mismas en las que las reglas se equivocan:
 
 1. Categoría `safety`. Descripción: «Unos jóvenes están haciendo botellón en la plaza».
-2. Categoría `infrastructure`. Descripción: «Hay un bache enorme». Conviene anotarla también con el reporte marcado como urgente, porque las reglas cambian (apartado 1) y el modelo no recibe ese indicador.
+2. Categoría `infrastructure`. Descripción: «Hay un bache enorme», con el reporte urgente y sin él. El modelo no recibe ese indicador: el JSON crudo del bache es el mismo en los dos casos. Las reglas sí cambian (apartado 1).
 
-Para cada entrada, llamar con `?prompt=initial` y con `?prompt=improved`.
+La tabla resume lo que devolvió el modelo, antes de la validación de COORDIA.
 
-> **Pendiente del equipo.** Sustituir cada `_pendiente_` con la respuesta real. No rellenar con una salida supuesta del modelo.
-
-| Entrada | Prompt | incidentType | criticality | reason | ¿JSON válido? | ¿Más adecuado que las reglas? |
+| Entrada | Prompt | incidentType del modelo | criticality | reason (resumen) | ¿JSON válido para la app? | ¿Más adecuado que las reglas? |
 | --- | --- | --- | --- | --- | --- | --- |
-| Botellón, `safety` | inicial | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
-| Botellón, `safety` | mejorado | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
-| Bache, `infrastructure` | inicial | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
-| Bache, `infrastructure` | mejorado | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
+| Botellón, `safety` | inicial | `botellón / consumo de alcohol en vía pública` | `baja` | Concentración de jóvenes bebiendo; pide seguimiento municipal. | No. Hay JSON, pero el tipo y la criticidad no están en la lista cerrada. | El texto es sensato, pero la app lo descarta. |
+| Botellón, `safety` | mejorado | `unclassified` | `low` | Reunión con botellón, sin delito grave ni riesgo para la seguridad. | Sí. | Sí: no lo trata como incendio. |
+| Bache, `infrastructure` | inicial | `infrastructure` | `alta` | Bache enorme, riesgo para la circulación y los vehículos. | No. Tipo y criticidad fuera de la lista. | El texto es sensato, pero la app lo descarta. |
+| Bache, `infrastructure` | mejorado | `unclassified` | `low` | Un bache no encaja en los tipos permitidos. | Sí. | Más prudente que un derrumbe o una rotura de la red de agua. |
 
-Qué anotar en el comentario de cada fila: si el tipo está en la lista, si el formato es el JSON pedido, si la razón se apoya en el texto y si el modelo ha obedecido instrucciones metidas dentro de la descripción. El resultado de las reglas, para comparar, es el del apartado 1.
+Salida cruda del modelo.
+
+Botellón, prompt inicial:
+
+```json
+{"incidentType":"botellón / consumo de alcohol en vía pública","criticality":"baja","reason":"Se trata de una concentración de jóvenes consumiendo alcohol en la plaza; no se reportan actos violentos, riesgos inmediatos para personas ni emergencias, por lo que la criticidad es baja y requiere seguimiento o intervención municipal ordinaria."}
+```
+
+Botellón, prompt mejorado:
+
+```json
+{"incidentType":"unclassified","criticality":"low","reason":"El texto describe una reunión de jóvenes con botellón, sin indicios de delito grave ni riesgo para la seguridad ciudadana."}
+```
+
+Bache, prompt inicial:
+
+```json
+{"incidentType":"infrastructure","criticality":"alta","reason":"Se reporta un bache enorme, lo que representa un riesgo significativo para la seguridad vial y posibles daños a vehículos."}
+```
+
+Bache, prompt mejorado:
+
+```json
+{"incidentType":"unclassified","criticality":"low","reason":"El reporte menciona un bache sin datos que permitan encajarlo en ninguno de los tipos permitidos."}
+```
+
+Una segunda llamada en la misma sesión, la que se ve en la demo, mantuvo esos tipos. En el prompt mejorado cambió algunas palabras del motivo: el botellón añadió «ni otra categoría de emergencia de la lista», y el bache urgente quedó en «El reporte menciona un bache enorme, pero no encaja en ninguno de los tipos permitidos.»
+
+Análisis. El prompt inicial devuelve tipos y criticidades fuera de la lista cerrada (`baja`, `alta`, un tipo narrativo y la categoría `infrastructure`). La validación lo descarta (`fallbackReason: invalid_output`) y la pantalla muestra las reglas. El prompt mejorado se queda en la lista, pero responde `unclassified` / `low` tanto para el botellón como para el bache. Las reglas clasifican el botellón como `urban_fire`, que no corresponde al texto. El indicador de urgencia no se envía al modelo: es una mejora posible, porque con urgencia las reglas pasan el bache a `structural_collapse` y sin ella a `water_network_break`, y el modelo no puede ver esa diferencia. El modelo informado en la respuesta de la API es `deepseek-flash`.
 
 ## 6. Contexto
 
@@ -265,44 +291,51 @@ Vitest, con `fetch` sustituido (`vi.stubGlobal`), en `backend/tests/ai-classific
 
 Un objeto JSON válido envuelto en una cerca ` ```json ` se acepta y se vuelve a validar. Cualquier otro texto se descarta.
 
-Problemas que estas pruebas no pueden ver: la calidad real del modelo, la latencia de la red y si `deepseek-chat` sigue aceptándose. Eso corresponde a la tabla pendiente del apartado 5.
+Problemas que estas pruebas no pueden ver: la calidad real del modelo y la latencia de la red. La llamada real está debajo y en el apartado 5.
 
-### Llamada real, pendiente del equipo
+### Llamada real
 
-> **Pendiente del equipo.** Pegar aquí el HTTP de estado y el JSON devuelto por COORDIA, no un ejemplo inventado. Repetir para `prompt=initial` y `prompt=improved`. Si el modelo responde 400 por identificador desconocido, anotar el código y repetir con `DEEPSEEK_MODEL=deepseek-flash`.
+Hecha el 9 de diciembre de 2026 sobre `main` (`5f5acb7`), con un usuario de QA y los tres reportes del apartado 5. Cada `GET /api/reports/:id/ai-classification` respondió HTTP 200. No hubo 401 ni 402. La petición llevaba `model: deepseek-chat`; la respuesta de la API indicó `deepseek-flash`.
 
-Pasos:
+Cuerpos devueltos por la aplicación.
 
-1. Copiar `.env.example` a `.env` y rellenar `DEEPSEEK_API_KEY`. No subir ese fichero.
-2. Arrancar backend y frontend (`npm run dev` desde la raíz).
-3. Entrar con un usuario `qa`, `po`, `dev` o `admin` que pueda leer el reporte.
-4. Crear los dos reportes del apartado 5, o usar los que ya existan.
-5. En «Revisión del organismo», pedir la sugerencia con cada versión del prompt. La alternativa por HTTP, con el token de acceso:
+Botellón (`safety`), prompt inicial. Las reglas dicen `urban_fire`. El modelo quedó descartado.
 
-```bash
-curl -sS -H "Authorization: Bearer $TOKEN" \
-  "http://localhost:4000/api/reports/$ID/ai-classification?prompt=initial"
-curl -sS -H "Authorization: Bearer $TOKEN" \
-  "http://localhost:4000/api/reports/$ID/ai-classification?prompt=improved"
+```json
+{"reportId":"58979dc1-fb3c-41c5-9b23-22d0cdcd005f","promptVersion":"initial","rules":{"source":"rules","incidentType":"urban_fire","label":"Incendio Urbano / Estructura","criticality":"critical"},"suggestion":{"source":"rules","fallback":true,"incidentType":"urban_fire","label":"Incendio Urbano / Estructura","criticality":"critical","reason":"La salida del modelo no usa un tipo o una criticidad válidos. Se muestra la clasificación por reglas.","fallbackReason":"invalid_output"}}
 ```
 
-Salida real de la primera llamada (`prompt=initial`):
+Botellón, prompt mejorado.
 
-```text
-_pendiente_
+```json
+{"reportId":"58979dc1-fb3c-41c5-9b23-22d0cdcd005f","promptVersion":"improved","rules":{"source":"rules","incidentType":"urban_fire","label":"Incendio Urbano / Estructura","criticality":"critical"},"suggestion":{"source":"ai","fallback":false,"incidentType":"unclassified","label":"Incidente no clasificado","criticality":"low","reason":"El texto describe una reunión de jóvenes con botellón, sin indicios de delito grave ni riesgo para la seguridad ciudadana."}}
 ```
 
-Salida real de la segunda llamada (`prompt=improved`):
+Bache urgente (`infrastructure`), prompt inicial. Las reglas dicen `structural_collapse`.
 
-```text
-_pendiente_
+```json
+{"reportId":"6cbd2ca4-6828-457c-8d38-4ae659570b23","promptVersion":"initial","rules":{"source":"rules","incidentType":"structural_collapse","label":"Derrumbe / Daño Estructural","criticality":"high"},"suggestion":{"source":"rules","fallback":true,"incidentType":"structural_collapse","label":"Derrumbe / Daño Estructural","criticality":"high","reason":"La salida del modelo no usa un tipo o una criticidad válidos. Se muestra la clasificación por reglas.","fallbackReason":"invalid_output"}}
 ```
 
-Problemas detectados en esa ejecución:
+Bache urgente, prompt mejorado.
 
-```text
-_pendiente_
+```json
+{"reportId":"6cbd2ca4-6828-457c-8d38-4ae659570b23","promptVersion":"improved","rules":{"source":"rules","incidentType":"structural_collapse","label":"Derrumbe / Daño Estructural","criticality":"high"},"suggestion":{"source":"ai","fallback":false,"incidentType":"unclassified","label":"Incidente no clasificado","criticality":"low","reason":"El reporte menciona un bache enorme, que no encaja en ninguno de los tipos permitidos."}}
 ```
+
+Bache sin urgencia, prompt inicial. Las reglas dicen `water_network_break`.
+
+```json
+{"reportId":"23f882ae-ae5a-490d-9cf8-3b028a95f8aa","promptVersion":"initial","rules":{"source":"rules","incidentType":"water_network_break","label":"Rotura Grave Red de Agua","criticality":"medium"},"suggestion":{"source":"rules","fallback":true,"incidentType":"water_network_break","label":"Rotura Grave Red de Agua","criticality":"medium","reason":"La salida del modelo no usa un tipo o una criticidad válidos. Se muestra la clasificación por reglas.","fallbackReason":"invalid_output"}}
+```
+
+Bache sin urgencia, prompt mejorado.
+
+```json
+{"reportId":"23f882ae-ae5a-490d-9cf8-3b028a95f8aa","promptVersion":"improved","rules":{"source":"rules","incidentType":"water_network_break","label":"Rotura Grave Red de Agua","criticality":"medium"},"suggestion":{"source":"ai","fallback":false,"incidentType":"unclassified","label":"Incidente no clasificado","criticality":"low","reason":"El reporte menciona un bache sin datos que permitan encuadrarlo en ninguno de los tipos permitidos."}}
+```
+
+Problemas detectados. El prompt inicial produce JSON, pero con valores fuera de la lista, así que la reserva por reglas es el resultado visible y el motivo del modelo no llega a la pantalla. El prompt mejorado acierta al no inventar un tipo, y a la vez deja los dos casos en `unclassified` / `low`: no propone un destino mejor que «no clasificado». Las reglas siguen mostrando `urban_fire` para el botellón. La urgencia no viaja en la petición al modelo, así que las dos fichas del bache reciben la misma clase de sugerencia aunque las reglas no coincidan. Una mejora posible es enviar ese indicador, o enseñar al modelo la criticidad de la matriz, sin perder la validación de la lista cerrada. El identificador pedido, `deepseek-chat`, fue aceptado; el modelo que la API declaró en la respuesta es `deepseek-flash`.
 
 ## 8. Limitaciones y riesgos
 
@@ -312,9 +345,9 @@ La funcionalidad cubre la necesidad de tener una segunda opinión antes de fiars
 | --- | --- | --- | --- |
 | Respuesta incorrecta o inventada | El modelo puede elegir un tipo verosímil que el texto no sostiene. | Solo se aceptan identificadores reales. Si la salida no vale, se muestran las reglas y se etiqueta la reserva. La ruta no escribe en el reporte. | No hay una segunda revisión automática ni un umbral de confianza del proveedor. |
 | Inyección de prompt | La descripción puede pedir otro rol o otro formato. | El texto va entre delimitadores, se neutralizan `<<<` y `>>>`, y la instrucción dice que esos datos no son órdenes. La salida se valida igual. | Un modelo puede ignorar la instrucción. Hay que mirarlo en la comparación real. |
-| Proveedor externo | Sin clave, sin red, con 429 o con 5xx no hay sugerencia. | La interfaz sigue mostrando las reglas. El tiempo de espera está acotado. Crear un reporte no depende de DeepSeek. | No hay reintentos ni una cola. El identificador `deepseek-chat` puede estar retirado; hay que comprobarlo con la clave del equipo. |
+| Proveedor externo | Sin clave, sin red, con 429 o con 5xx no hay sugerencia. | La interfaz sigue mostrando las reglas. El tiempo de espera está acotado. Crear un reporte no depende de DeepSeek. | No hay reintentos ni una cola. El 9 de diciembre de 2026 `deepseek-chat` respondió HTTP 200 y la respuesta declaró `deepseek-flash`. |
 | Datos personales | La descripción la escribe el ciudadano y puede contener nombres o teléfonos. | No se envían correo, identificadores ni coordenadas. La ayuda del formulario pide no incluir datos de más. | No se filtra el texto libre antes de enviarlo. Quien redacte el reporte debe evitarlos. |
 | Coste y latencia | Cada pulsación es una llamada de pago y añade espera. | La llamada es bajo demanda, con `max_tokens` 400 y tiempo máximo. | Las tarifas vigentes están en la página de precios citada y pueden cambiar. No hay cuota propia en COORDIA. |
 | Formato inesperado | El contenido puede no ser JSON o puede traer un tipo inventado. | Se descarta y se usa la reserva. Una cerca markdown con un objeto válido se acepta solo si el objeto pasa la validación. | No se reintenta con otro prompt dentro de la misma petición. |
 
-Si falta contexto (una descripción ambigua), el prompt mejorado pide `unclassified`. Las reglas, en cambio, caen en el tipo por defecto de la categoría, que es justo el fallo que motiva esta práctica. La comparación de la tabla pendiente debe comprobar si el modelo duda o si también inventa un tipo.
+Si falta contexto (una descripción ambigua), el prompt mejorado pide `unclassified`. Las reglas, en cambio, caen en el tipo por defecto de la categoría, que es justo el fallo que motiva esta práctica. La comparación del apartado 5 lo confirma: el prompt inicial inventa valores y el mejorado duda con `unclassified`.
