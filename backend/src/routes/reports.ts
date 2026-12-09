@@ -6,6 +6,7 @@ import type { User } from '../types/user.js';
 import { REPORT_CATEGORIES, validateCreateReport } from '../validation/report.js';
 import { proximityFactor, validRule } from '../models/confidence.js';
 import { AgencyCatalog, INCIDENT_ROUTING_RULES, resolveIncidentRouting } from '../models/recipient-matrix.js';
+import { classifyIncident, isPromptVersion } from '../ai/incident-classification.js';
 import { isUrgentCriticality } from '../validation/urgent-report.js';
 import {
   distanceBetweenMeters,
@@ -32,12 +33,50 @@ function requireCitizen(req: Request, res: Response) {
   return user;
 }
 
+function canUseAiClassification(user: User): boolean {
+  return user.role === Role.Admin || user.role === Role.Dev || user.role === Role.QA || user.role === Role.PO;
+}
+
 // Permite lectura por ámbito de origen (CASL) o al organismo destinatario que recibió el aviso en su bandeja.
 function canReadReport(store: ReportStore, user: User, report: StoredReport): boolean {
   if (defineAbilityFor(user).can('read', subject('Report', { ...report }) as never)) return true;
   if (user.role === Role.Guest || !user.organizationId) return false;
   if (user.role === Role.Dev && report.environment !== 'development') return false;
   return store.distribution.hasInboxEntry(user.organizationId, report.id);
+}
+
+// Sugerencia de clasificación para comparar con las reglas. No cambia el enrutado ni la distribución.
+async function readAiClassification(store: ReportStore, req: Request, res: Response) {
+  const user = req.user;
+  if (!user || !req.sessionId) {
+    res.status(401).json({ error: 'Autenticación requerida' });
+    return;
+  }
+  if (!canUseAiClassification(user)) {
+    res.status(403).json({ error: 'La clasificación asistida no está disponible para ciudadanos' });
+    return;
+  }
+  const requested = req.query.prompt;
+  if (requested !== undefined && (typeof requested !== 'string' || !isPromptVersion(requested))) {
+    res.status(400).json({ error: 'Versión de prompt no válida' });
+    return;
+  }
+  const report = store.findByPk(req.params.id);
+  if (!report || !canReadReport(store, user, report)) {
+    res.status(404).json({ error: 'Reporte no encontrado' });
+    return;
+  }
+  const result = await classifyIncident({
+    category: report.category,
+    description: report.description,
+    urgent: report.urgent,
+    ...(typeof requested === 'string' ? { promptVersion: requested } : {}),
+  });
+  if (!result.ok) {
+    res.status(422).json({ error: 'El reporte no tiene categoría o descripción válidas para clasificarlo' });
+    return;
+  }
+  res.json({ reportId: report.id, ...result.classification });
 }
 
 export function reportsRouter(store: ReportStore) {
@@ -325,6 +364,11 @@ export function reportsRouter(store: ReportStore) {
       return res.status(404).json({ error: 'Reporte no encontrado' });
     }
     return res.json(report);
+  });
+
+  // Comparación de la sugerencia de IA con la clasificación por reglas (P11). No aplica el cambio.
+  router.get('/:id/ai-classification', (req: Request, res: Response, next) => {
+    readAiClassification(store, req, res).catch(next);
   });
 
   // Actualización de reporte.

@@ -17,7 +17,7 @@ coordia/
 - **Frontend**: React, TypeScript, Vite, Vitest, Playwright
 - **Backend**: Node.js, Express, TypeScript, Vitest, SQLite embebido (demo/desarrollo local) y adaptador PostgreSQL + PostGIS (producción)
 - **Mapas**: Leaflet + OpenStreetMap
-- **CI**: Lint, pruebas automatizadas (102 tests) y build en cada Pull Request.
+- **CI**: Lint, pruebas automatizadas y build en cada Pull Request.
 
 ## Comandos principales
 - `npm install` – Instala dependencias de todo el monorepo.
@@ -40,3 +40,4 @@ coordia/
 - [Reglas de validación de reportes (`docs/reglas_reportes.md`)](docs/reglas_reportes.md)
 - [Diseño de creación de reportes (`docs/crear_reporte.md`)](docs/crear_reporte.md)
 - [Reglas para confirmar o cuestionar reportes (`docs/confirmacion_reportes.md`)](docs/confirmacion_reportes.md)
+- [Integración de IA para clasificar incidentes (`docs/integracion_ia.md`)](docs/integracion_ia.md)

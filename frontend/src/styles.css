@@ -75,6 +75,19 @@ select:hover, textarea:hover, input[type='datetime-local']:hover { border-color:
 @media (max-width: 600px) { .page-header { height: 62px; padding: 0 18px; } .header-label { font-size: 12px; } .content { width: min(100% - 28px, 760px); margin: 34px auto 42px; } .report-form { padding: 22px 18px; border-radius: 12px; } .map-frame { height: 250px; } .form-footer { align-items: stretch; flex-direction: column; } .submit-button { width: 100%; } }
 @media (max-width: 600px) { .nearby-section { margin-top: 24px; padding: 21px 17px; border-radius: 12px; } .nearby-heading-row { align-items: stretch; flex-direction: column; gap: 14px; } .nearby-refresh { width: 100%; } .response-controls { flex-direction: column; } .response-button { width: 100%; } }
 
+.org-review { margin-bottom: 32px; padding: 28px; border: 1px solid #e4ebef; border-radius: 16px; background: #fff; box-shadow: 0 10px 32px #173d530b; }
+.org-review h2 { margin: 0; color: #18374a; font: 700 22px/1.3 Manrope, sans-serif; letter-spacing: -.03em; }
+.prompt-field { max-width: 280px; margin-bottom: 18px; }
+.prompt-select { width: auto; min-width: 180px; }
+.ai-button { min-width: 0; width: auto; padding: 10px 14px; }
+.ai-result { margin-top: 14px; padding: 12px 14px; border: 1px solid #d5ebe7; border-radius: 10px; background: #f4fbfa; }
+.ai-result dl { display: grid; grid-template-columns: minmax(8.5rem, 11rem) 1fr; gap: 6px 12px; margin: 0 0 8px; }
+.ai-result dt { color: #5d7482; font-size: 12px; font-weight: 700; }
+.ai-result dd { margin: 0; color: #1d3c4e; font-size: 14px; line-height: 1.45; }
+.ai-fallback { background: #fff8ef; border-color: #f0e0c8; }
+.org-review .nearby-message { margin-top: 12px; }
+@media (max-width: 600px) { .org-review { padding: 21px 17px; border-radius: 12px; } .ai-result dl { grid-template-columns: 1fr; gap: 2px; } .ai-result dt { margin-top: 6px; } .ai-button { width: 100%; } }
+
 .account { margin-bottom: 32px; }
 .account h2 { margin: 0 0 18px; font: 700 22px Manrope, sans-serif; color: #18374a; }
 .account .field { margin-bottom: 16px; }

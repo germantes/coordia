@@ -47,6 +47,21 @@ export class Session {
 
   private constructor(private token: string) {}
 
+  // El rol del token solo decide si se muestra la revisión. La API vuelve a autorizar.
+  accessRole() {
+    try {
+      const part = this.token.split('.')[1];
+      if (!part) return null;
+      const base64 = part.replaceAll('-', '+').replaceAll('_', '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const payload: unknown = JSON.parse(atob(padded));
+      if (!payload || typeof payload !== 'object' || !('role' in payload) || typeof payload.role !== 'string') return null;
+      return payload.role;
+    } catch {
+      return null;
+    }
+  }
+
   static restore() {
     const token = sessionStorage.getItem(storageKey);
     return token ? new Session(token) : null;
