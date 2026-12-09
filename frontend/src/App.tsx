@@ -2,6 +2,7 @@ import React, { type FormEvent, useState } from 'react';
 import LocationPicker, { type Coordinates } from './LocationPicker.js';
 
 import Account from './Account.js';
+import OrgReportReview from './OrgReportReview.js';
 import {
   nextReportFormState,
   REPORT_FORM_MESSAGES,
@@ -332,6 +333,13 @@ function Reports({ session, onExpire }: { session: Session; onExpire: () => void
 export default function App() {
   const [{ session, notice }, setAccount] = useState(() => ({ session: Session.restore(), notice: '' }));
 
+  function expire(current: Session) {
+    current.clear();
+    setAccount((state) => state.session === current
+      ? { session: null, notice: 'La sesión ha caducado. Vuelve a iniciar sesión.' }
+      : state);
+  }
+
   return (
     <main className="page-shell">
       <header className="page-header">
@@ -341,12 +349,8 @@ export default function App() {
 
       <section className="content">
         <Account session={session} notice={notice} onChange={(next, message) => setAccount({ session: next, notice: message })} />
-        {session && <Reports session={session} onExpire={() => {
-          session.clear();
-          setAccount((current) => current.session === session
-            ? { session: null, notice: 'La sesión ha caducado. Vuelve a iniciar sesión.' }
-            : current);
-        }} />}
+        {session && <OrgReportReview session={session} onExpire={() => expire(session)} />}
+        {session && <Reports session={session} onExpire={() => expire(session)} />}
       </section>
       <footer className="page-footer">COORDIA · Información para mejorar nuestro entorno</footer>
     </main>

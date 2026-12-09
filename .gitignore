@@ -2,4 +2,8 @@ node_modules
 .data/
 **/dist/
 
+# Variables locales. La clave de DeepSeek vive en .env y no se versiona.
+.env
+.env.local
+
 docs-daniil/
