@@ -1,0 +1,60 @@
+@startuml
+title COORDIA · DSM · Recuperación de contraseña
+left to right direction
+
+class "Enlace temporal de un solo uso" as Patron <<patrón>> {
+  Objetivo: autorizar el cambio de contraseña
+  Ámbito: recuperación mediante buzón registrado
+  Parámetro: vigencia configurable, propuesta 15 minutos
+}
+class "P1 · Vinculación" as P1 <<propiedad>> {
+  El enlace se envía al buzón registrado
+  El token identifica una sola cuenta
+}
+class "P2 · Custodia del token" as P2 <<propiedad>> {
+  Token aleatorio criptográficamente seguro
+  Solo se guarda su resumen en el registro de recuperación
+}
+class "P3 · Caducidad y consumo" as P3 <<propiedad>> {
+  Rechazar a partir del instante de caducidad
+  Consumir una vez al guardar la contraseña
+  Guardado y consumo se confirman en una transacción
+}
+class "P4 · Privacidad de la solicitud" as P4 <<propiedad>> {
+  Mismo estado y cuerpo para correos válidos
+  registrados y sin cuenta
+  Sin token en la respuesta pública
+}
+class "T1 · Cambio en la cuenta vinculada" as T1 <<prueba>> {
+  Usar un enlace emitido en el buzón simulado
+  Comprobar que solo cambia la contraseña del titular
+  Verificar que la anterior deja de permitir el login
+}
+class "T2 · Persistencia del token" as T2 <<prueba>> {
+  Inspeccionar el registro de recuperación
+  Verificar que guarda el resumen y no el token emitido
+}
+class "T3 · Caducidad y consumo único" as T3 <<prueba>> {
+  Con reloj controlado, rechazar en el límite de caducidad
+  Rechazar la reutilización tras un cambio correcto
+  Dos confirmaciones concurrentes producen un único cambio
+  Si falla el guardado, la contraseña y el token siguen intactos
+}
+class "T4 · Respuesta pública uniforme" as T4 <<prueba>> {
+  Comparar código y cuerpo con y sin cuenta
+  Comprobar que el token solo llega al buzón registrado
+}
+
+Patron *-- P1
+Patron *-- P2
+Patron *-- P3
+Patron *-- P4
+T1 ..> P1 : verifica
+T2 ..> P2 : verifica el almacenamiento
+T3 ..> P3 : verifica
+T4 ..> P4 : verifica
+note bottom of P2
+  La calidad de la aleatoriedad
+  se comprueba revisando el generador.
+end note
+@enduml

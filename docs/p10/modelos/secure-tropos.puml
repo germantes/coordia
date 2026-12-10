@@ -1,0 +1,35 @@
+@startuml
+title COORDIA · Secure Tropos · Recuperación de contraseña
+left to right direction
+
+actor "Titular de la cuenta" as Titular
+actor "Servicio de correo" as Correo
+actor "Organización responsable" as Org
+actor "Actor malicioso" as Atacante
+
+usecase "Recuperar acceso a\nla cuenta propia" as Recuperar <<objetivo>>
+usecase "Entregar el enlace al\nbuzón registrado" as Entregar <<objetivo>>
+usecase "Proteger las cuentas\nde COORDIA" as Proteger <<objetivo>>
+usecase "Tomar control de\nuna cuenta ajena" as Toma <<amenaza>>
+usecase "Averiguar qué correos\ntienen cuenta" as Enumerar <<amenaza>>
+
+rectangle "API de COORDIA (SUD)" {
+  usecase "Solicitar y confirmar\nla recuperación" as Flujo <<objetivo>>
+  usecase "Autorizar el cambio para\nla cuenta vinculada" as Autorizar <<objetivo de seguridad>>
+  usecase "Proteger la existencia\nde cuentas" as Privacidad <<objetivo de seguridad>>
+}
+
+Titular --> Recuperar
+Correo --> Entregar
+Org --> Proteger
+Atacante --> Toma
+Atacante --> Enumerar
+Recuperar ..> Flujo : depende de COORDIA
+Flujo ..> Entregar : depende del correo
+Proteger ..> Autorizar : depende de COORDIA
+Proteger ..> Privacidad : depende de COORDIA
+Autorizar ..> Flujo : restringe
+Privacidad ..> Flujo : restringe
+Autorizar ..> Toma : mitiga
+Privacidad ..> Enumerar : mitiga
+@enduml
