@@ -14,8 +14,8 @@ coordia/
 ```
 
 ## Tecnologías
-- **Frontend**: React, TypeScript, Vite, Vitest, Playwright
-- **Backend**: Node.js, Express, TypeScript, Vitest, SQLite embebido (demo/desarrollo local) y adaptador PostgreSQL + PostGIS (producción)
+- **Frontend**: React, TypeScript, Vite, Vitest
+- **Backend**: Node.js, Express, TypeScript, Vitest, SQLite embebido
 - **Mapas**: Leaflet + OpenStreetMap
 - **CI**: Lint, pruebas automatizadas y build en cada Pull Request.
 
@@ -40,4 +40,5 @@ coordia/
 - [Reglas de validación de reportes (`docs/reglas_reportes.md`)](docs/reglas_reportes.md)
 - [Diseño de creación de reportes (`docs/crear_reporte.md`)](docs/crear_reporte.md)
 - [Reglas para confirmar o cuestionar reportes (`docs/confirmacion_reportes.md`)](docs/confirmacion_reportes.md)
-- [Integración de IA para clasificar incidentes (`docs/integracion_ia.md`)](docs/integracion_ia.md)
+- [Demo local de recuperación de contraseña (Práctica P10)](docs/p10/demo/README.md)
+- [Documento técnico de IA para clasificar incidentes (Práctica P11)](docs/integracion_ia.md)
